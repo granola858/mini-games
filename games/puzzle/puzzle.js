@@ -132,6 +132,35 @@
         return state.lang === 'en' ? cat.en : cat.zh;
     }
 
+    // 題目卡的字級：CSS 給基準大小，放不下最長的單字時才依卡片實際寬度縮小，
+    // 英文單字不會從中間斷開。擲骰動畫每次換字也走這裡，不會沿用上一題的字級。
+    const FIT_MIN_PX = 12;
+    let measureCtx = null;
+
+    function fitCategory() {
+        categoryDisplay.style.fontSize = '';
+        if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+        if (!measureCtx) return;
+        const box = categoryDisplay.parentElement;
+        const boxStyle = getComputedStyle(box);
+        const avail = box.clientWidth - parseFloat(boxStyle.paddingLeft) - parseFloat(boxStyle.paddingRight);
+        if (!(avail > 0)) return;
+        const style = getComputedStyle(categoryDisplay);
+        measureCtx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const widest = Math.max(...categoryDisplay.textContent.split(/\s+/).map(word => measureCtx.measureText(word).width));
+        if (widest <= avail) return;
+        // 留 3% 餘裕：canvas 量到的寬度和實際排版可能差一兩個像素
+        const size = Math.max(FIT_MIN_PX, Math.floor(parseFloat(style.fontSize) * avail / widest * 0.97));
+        categoryDisplay.style.fontSize = `${size}px`;
+    }
+
+    function showCategory(text) {
+        categoryDisplay.textContent = text;
+        const isLong = !state.double && text.length > (state.lang === 'en' ? 8 : 3);
+        categoryDisplay.classList.toggle('long', isLong);
+        fitCategory();
+    }
+
     function renderModes() {
         langButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.lang === state.lang)));
         // English 沒有雙注音：整個開關收起來（用 hidden，報讀器與 Tab 都跳過）
@@ -150,22 +179,18 @@
         const r = state.result;
         if (!r) {
             symbolDisplay.textContent = '-';
-            categoryDisplay.textContent = '-';
-            categoryDisplay.classList.remove('long');
+            showCategory('-');
             categorySub.hidden = true;
             hintSection.hidden = true;
             return;
         }
         if (state.double) {
             symbolDisplay.textContent = r.s1;
-            categoryDisplay.textContent = r.s2;
-            categoryDisplay.classList.remove('long');
+            showCategory(r.s2);
             categorySub.hidden = true;
         } else {
             symbolDisplay.textContent = r.s1;
-            const text = categoryText(r.cat);
-            categoryDisplay.textContent = text;
-            categoryDisplay.classList.toggle('long', text.length > (state.lang === 'en' ? 8 : 3));
+            showCategory(categoryText(r.cat));
             // English 模式附上中文，讓不熟英文的玩家也看得懂
             categorySub.hidden = state.lang !== 'en';
             categorySub.textContent = state.lang === 'en' ? CATEGORIES[r.cat].zh : '';
@@ -223,10 +248,10 @@
         const timer = window.setInterval(() => {
             if (state.double) {
                 symbolDisplay.textContent = pick(source);
-                categoryDisplay.textContent = pick(source);
+                showCategory(pick(source));
             } else {
                 symbolDisplay.textContent = pick(source);
-                categoryDisplay.textContent = categoryText(Math.floor(Math.random() * CATEGORIES.length));
+                showCategory(categoryText(Math.floor(Math.random() * CATEGORIES.length)));
             }
             counter++;
             if (counter > 12) {
@@ -298,4 +323,7 @@
     loadGameState();
     renderModes();
     renderResult();
+    // 卡片寬度會跟著視窗變（轉向、縮放），字型晚載入也會改變字寬：都要重新量
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitCategory).observe(categoryDisplay.parentElement);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCategory);
 })();
