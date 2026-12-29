@@ -358,7 +358,8 @@ h1 {
     font-weight: 800;
     line-height: 1.2;
     text-align: center;
-    word-break: break-word;
+    /* 題目字級由 puzzle.js 依卡片寬度縮小；這裡只是縮到最小仍放不下時的最後防線 */
+    overflow-wrap: break-word;
 }
 
 .result-category {
