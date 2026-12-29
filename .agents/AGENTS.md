@@ -30,3 +30,7 @@
 
 4. **防禦性錯誤處理 (Error Handling)**：
    - 所有 `localStorage` 操作（讀取、寫入、刪除）一律使用 `try...catch` 包裹，防止隱私模式或 JSON 解析失敗引發崩潰。
+
+## GitHub 帳號
+
+`granola858/mini-games` 一律用 `granola858`，commit 作者是 `AYuanH <granola858@gmail.com>`。`origin` 網址已寫明帳號，push 會自動用對的憑證；gh 寫入每次都要指定帳號：`GH_TOKEN="$(gh auth token --user granola858)" gh pr create …`。不要執行 `gh auth switch` 或 `git push --no-verify`，被 github-identity 檢查擋下時照訊息修正。
