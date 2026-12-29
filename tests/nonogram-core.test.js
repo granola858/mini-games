@@ -220,7 +220,16 @@ test('index.html 在 nonogram.js 之前載入核心檔，並提供難度切換 U
   ['easy', 'medium', 'hard', 'random'].forEach(level => {
     assert.ok(html.includes(`<option value="${level}"`), `缺少難度選項: ${level}`);
   });
-  assert.match(html, /id="level-toggle"/, '盤面大小切換容器不應被移除');
+  // 盤面大小也是下拉選單：三組分段按鈕並排在手機上會擠成兩排
+  assert.match(html, /<select id="size-select"/, '缺少盤面大小下拉選單');
+  ['8', '10', '12'].forEach(boardSize => {
+    assert.ok(html.includes(`<option value="${boardSize}"`), `缺少盤面大小選項: ${boardSize}`);
+  });
+  // 標記工具可以在設定裡收起；鎖頭不再跟標記工具擠在同一排
+  assert.match(html, /id="mark-tool-checkbox"/, '設定裡缺少顯示標記工具的開關');
+  const lockIndex = html.indexOf('id="board-lock-btn"');
+  assert.ok(lockIndex !== -1, '鎖定盤面按鈕不應被移除');
+  assert.ok(lockIndex < html.indexOf('</header>'), '鎖定盤面按鈕應放在頂端列');
 });
 
 test('隨機難度只是選項，不是題目的等級', () => {
@@ -280,4 +289,48 @@ test('nonogram.css 具備控制區樣式', () => {
   ['.control-stack', '.control-group', '.control-label'].forEach(selector => {
     assert.ok(css.includes(selector), `nonogram.css 缺少 ${selector} 樣式`);
   });
+});
+
+test('圖案題庫：每個尺寸至少 8 張，id 不重複，圖面尺寸正確', () => {
+  assert.equal(core.PICTURE_MODE, 'picture');
+  const ids = new Set();
+  SIZES.forEach(size => {
+    const pictures = core.getPictures(size);
+    assert.ok(pictures.length >= 8, `${size}x${size} 圖案不足 8 張（${pictures.length}）`);
+    pictures.forEach(picture => {
+      assert.ok(!ids.has(picture.id), `圖案 id 重複：${picture.id}`);
+      ids.add(picture.id);
+      assert.ok(typeof picture.name === 'string' && picture.name.length > 0, `${picture.id} 缺少中文名稱`);
+      assert.equal(picture.art.length, size, `${picture.id} 列數不對`);
+      picture.art.forEach((row, index) => {
+        assert.match(row, new RegExp(`^[#.]{${size}}$`), `${picture.id} 第 ${index + 1} 列格式不對`);
+      });
+    });
+  });
+});
+
+test('圖案題庫：每一張都能純靠線解推理解完，且唯一解', () => {
+  core.PICTURES.forEach(picture => {
+    const puzzle = core.createPicturePuzzle(picture);
+    const label = `${picture.id}（${picture.name}）`;
+    assert.equal(puzzle.rating.solved, true, `${label} 需要猜測才能解完`);
+    assert.deepEqual(puzzle.rating.board, puzzle.solution, `${label} 線解結果與圖不同`);
+    assert.equal(core.countSolutions(puzzle.rowClues, puzzle.colClues, 2), 1, `${label} 不是唯一解`);
+    assert.ok(core.DIFFICULTY_LEVELS.includes(puzzle.difficulty), `${label} 難度評分不合法`);
+  });
+});
+
+test('圖案題庫：用答案反查圖案、依序挑下一張未解的圖', () => {
+  const [first, second] = core.getPictures(8);
+  assert.equal(core.findPictureBySolution(core.pictureToSolution(second)).id, second.id);
+  assert.equal(core.findPictureBySolution(core.createEmptyPlayerState(8)), null);
+  assert.equal(core.getPictureById(first.id).id, first.id);
+  assert.equal(core.getPictureById('nope'), null);
+
+  assert.equal(core.pickNextPicture(8, []).id, first.id);
+  assert.equal(core.pickNextPicture(8, [first.id]).id, second.id);
+  // 全部解完後輪回第一張，但不重複剛玩過的那張
+  const all = core.getPictures(8).map(picture => picture.id);
+  assert.equal(core.pickNextPicture(8, all, first.id).id, second.id);
+  assert.equal(core.pickNextPicture(8, all, all[all.length - 1]).id, first.id);
 });

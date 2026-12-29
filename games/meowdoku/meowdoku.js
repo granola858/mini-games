@@ -26,11 +26,13 @@ const LEGACY_CAT_STYLE_ID_MAP = {
 const boardEl = document.getElementById('board');
 const livesEl = document.getElementById('livesDisplay');
 const toastEl = document.getElementById('toast');
+const srStatusEl = document.getElementById('srStatus');
 const modeBtns = document.querySelectorAll('.mode-btn');
 const darkModeToggle = document.getElementById('darkModeToggle');
 const soundBtn = document.getElementById('soundBtn');
 const resetBtn = document.getElementById('resetBtn');
 const clearBtn = document.getElementById('clearBtn');
+const clearBtnLabel = clearBtn.querySelector('.btn-label');
 const helpBtn = document.getElementById('helpBtn');
 const helpOverlay = document.getElementById('helpOverlay');
 const helpCloseBtn = document.getElementById('helpCloseBtn');
@@ -39,17 +41,35 @@ const confirmTitleEl = document.getElementById('confirmTitle');
 const confirmMessageEl = document.getElementById('confirmMessage');
 const confirmCancelBtn = document.getElementById('confirmCancelBtn');
 const confirmOkBtn = document.getElementById('confirmOkBtn');
+const toolBtns = document.querySelectorAll('.tool-btn');
+const toolHintEl = document.getElementById('toolHint');
 let pendingConfirmAction = null;
 
 const SAVE_KEY = 'meowdoku-game-states-v1';
 const SAVE_VERSION = 2;
-const DARK_MODE_KEY = 'meowdoku-dark-mode-v1';
 const SOUND_KEY = 'meowdoku-sound-v1';
 const HOME_PREF_KEY = 'bobo-home-preferences-v2';
+const TOOL_KEY = 'meowdoku-tool-v1';
+const STATS_KEY = 'meowdoku-stats-v1';
+// 色塊的中文名稱，給螢幕閱讀器的格子標籤用（對應 CSS 的 --region-1 ~ 8）。
+// 用色相家族命名，淺色的粉彩與深色的寶石色都對得上
+const REGION_TONE_NAMES = ['玫瑰', '橘', '黃', '綠', '青綠', '藍', '紫', '梅紫'];
 const VALID_SIZES = [6, 7, 8];
 const CAT_STYLE_KEYS = Object.keys(catAssetPaths).map(Number).sort((a, b) => a - b);
 const REGION_TONE_COUNT = 8;
 const REGION_TONE_IDS = Array.from({ length: REGION_TONE_COUNT }, (_, i) => i + 1);
+// 貓爪註記：自己畫的 SVG，fill 跟著 CSS 的 --paw-color 走（emoji 在各平台顏色不一，會和色塊打架）
+const PAW_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">'
+    + '<path d="M12 12.2c-2.6 0-5.6 3-5.6 5.4 0 1.6 1.2 2.6 2.7 2.6 1.1 0 1.9-.5 2.9-.5s1.8.5 2.9.5c1.5 0 2.7-1 2.7-2.6 0-2.4-3-5.4-5.6-5.4z"/>'
+    + '<ellipse cx="5.4" cy="10.6" rx="1.9" ry="2.4" transform="rotate(-18 5.4 10.6)"/>'
+    + '<ellipse cx="9.3" cy="6.3" rx="2" ry="2.6" transform="rotate(-6 9.3 6.3)"/>'
+    + '<ellipse cx="14.7" cy="6.3" rx="2" ry="2.6" transform="rotate(6 14.7 6.3)"/>'
+    + '<ellipse cx="18.6" cy="10.6" rx="1.9" ry="2.4" transform="rotate(18 18.6 10.6)"/>'
+    + '</svg>';
+// 放錯過的格子：遊戲已經證實沒有貓，用叉叉（形狀而不是顏色）標出來，之後不能再放貓也不能塗貓爪
+const MISS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true" focusable="false">'
+    + '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
+    + '</svg>';
 
 let currentSize = 6;
 let darkMode = false;
@@ -686,13 +706,12 @@ class MeowSoundEngine {
 
 const sound = new MeowSoundEngine();
 
+// 固定 aria-label「音效」，開關狀態只放在 aria-pressed
 function updateSoundButton() {
     if (!soundBtn) return;
     soundBtn.classList.toggle('active', sound.enabled);
-    soundBtn.setAttribute('aria-checked', String(sound.enabled));
-    const label = sound.enabled ? '關閉音效' : '開啟音效';
-    soundBtn.setAttribute('aria-label', label);
-    soundBtn.title = label;
+    soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+    soundBtn.title = sound.enabled ? '音效：開' : '音效：關';
 }
 
 /* ==========================================================================
@@ -703,79 +722,44 @@ function updateSoundButton() {
 // 以下每個使用點都會退回本檔案自己的等價實作，遊戲照常能玩。
 const themeKit = (typeof BoboTheme !== 'undefined' && BoboTheme) ? BoboTheme : null;
 
-// 讀本遊戲自己的舊偏好鍵；沒存過或讀不到（隱私模式）時回 null
-function readLocalDarkMode() {
-    try {
-        const local = localStorage.getItem(DARK_MODE_KEY);
-        if (local !== null) return local === 'true';
-    } catch (error) {
-        /* 隱私模式讀不到就當作沒存過 */
-    }
-    return null;
+// 主題一律交給 BoboTheme：載入時只「套用」偏好（首頁偏好 → 系統色），
+// 只有玩家按下主題鍵才寫回 bobo-home-preferences-v2，避免一進頁面就把系統色釘死成全站偏好。
+function currentTheme() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
-// 優先序：首頁偏好 → 本遊戲舊鍵 → 系統 prefers-color-scheme
-function loadDarkModePreference() {
-    if (themeKit) {
-        if (themeKit.hasExplicitPreference()) return themeKit.read() === 'dark';
-        const local = readLocalDarkMode();
-        if (local !== null) return local;
-        return themeKit.systemTheme() === 'dark';
-    }
-
-    // 共用模組缺席時的退路，優先序與上面完全相同
-    try {
-        const prefs = JSON.parse(localStorage.getItem(HOME_PREF_KEY) || '{}');
-        if (prefs && ['dark', 'light'].includes(prefs.theme)) return prefs.theme === 'dark';
-    } catch (error) {
-        /* JSON 損毀或隱私模式時往下走 */
-    }
-    const local = readLocalDarkMode();
-    if (local !== null) return local;
-    try {
-        return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    } catch (error) {
-        return false;
-    }
-}
-
-function applyDarkMode(nextMode) {
-    darkMode = Boolean(nextMode);
-    const theme = darkMode ? 'dark' : 'light';
-
-    if (themeKit) {
-        // 套 data-theme 並同步 meta[name="theme-color"]（色票由 meta 上的 data-theme-color-* 提供）
-        themeKit.apply(theme);
-    } else {
-        document.documentElement.dataset.theme = theme;
-        const metaThemeColor = document.getElementById('themeColor');
-        if (metaThemeColor) metaThemeColor.content = darkMode ? '#16121d' : '#fdfbff';
-    }
-
+function syncDarkModeButton() {
+    darkMode = currentTheme() === 'dark';
     darkModeToggle.classList.toggle('active', darkMode);
-    darkModeToggle.setAttribute('aria-checked', String(darkMode));
-    const toggleLabel = darkMode ? '切換為淺色模式' : '切換為深色模式';
-    darkModeToggle.setAttribute('aria-label', toggleLabel);
-    darkModeToggle.title = toggleLabel;
+    darkModeToggle.setAttribute('aria-pressed', String(darkMode));
+    darkModeToggle.title = darkMode ? '深色模式：開' : '深色模式：關';
+}
 
-    try {
-        localStorage.setItem(DARK_MODE_KEY, String(darkMode));
-    } catch (error) {
-        console.warn('Meowdoku dark mode preference could not be saved:', error);
-    }
-
-    // 首頁偏好只能改 theme 欄位，整包覆寫會清掉使用者排好的 order / hidden
+function initTheme() {
     if (themeKit) {
-        themeKit.writeHomeTheme(theme);
+        themeKit.init();
     } else {
+        // 模組缺席：沿用 <head> 防閃爍腳本已套上的主題，不寫入任何偏好
+        document.documentElement.dataset.theme = currentTheme();
+    }
+    syncDarkModeButton();
+}
+
+function toggleTheme() {
+    if (themeKit) {
+        themeKit.toggle();
+    } else {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
         try {
             const prefs = JSON.parse(localStorage.getItem(HOME_PREF_KEY) || '{}');
-            prefs.theme = theme;
+            prefs.theme = next;
             localStorage.setItem(HOME_PREF_KEY, JSON.stringify(prefs));
         } catch (error) {
-            console.warn('Meowdoku dark mode preference could not be saved:', error);
+            /* 隱私模式寫不進去就只切換當下畫面 */
         }
     }
+    syncDarkModeButton();
 }
 
 /* ==========================================================================
@@ -805,8 +789,9 @@ function normalizeCatStyleId(style) {
     return LEGACY_CAT_STYLE_ID_MAP[numericStyle] || 0;
 }
 
+// miss：放錯過、已證實沒有貓的格子（遊戲給的資訊，和玩家自己畫的 paw 分開）
 function createEmptyCellState() {
-    return { cat: false, paw: false, catStyle: 0 };
+    return { cat: false, paw: false, miss: false, catStyle: 0 };
 }
 
 function createEmptyCellStates(size) {
@@ -928,9 +913,12 @@ function normalizeSavedState(saved, size) {
         for (let c = 0; c < size; c++) {
             const cell = saved.cellStates[r][c] || {};
             const catStyle = normalizeCatStyleId(cell.catStyle);
+            const cat = Boolean(cell.cat);
+            const miss = Boolean(cell.miss) && !cat;
             row.push({
-                cat: Boolean(cell.cat),
-                paw: Boolean(cell.paw) && !cell.cat,
+                cat,
+                paw: Boolean(cell.paw) && !cat && !miss,
+                miss,
                 catStyle
             });
         }
@@ -947,6 +935,7 @@ function normalizeSavedState(saved, size) {
         lives: clampLives(saved.lives),
         status,
         cellStates,
+        elapsed: Math.max(0, Number(saved.elapsed) || 0),
         savedAt: Number(saved.savedAt) || Date.now()
     };
 }
@@ -961,6 +950,7 @@ function serializeState(state) {
         lives: clampLives(state.lives),
         status: state.status,
         cellStates: state.cellStates,
+        elapsed: Math.max(0, Math.floor(state.elapsed || 0)),
         savedAt: Date.now()
     };
 }
@@ -1037,7 +1027,8 @@ function createFreshState(size) {
         regionCatStyles: {},
         lives: 3,
         status: 'playing',
-        cellStates: []
+        cellStates: [],
+        elapsed: 0
     };
     generatePuzzle(state, size);
     return state;
@@ -1227,6 +1218,7 @@ function countSolutions(state, maxCount = 2) {
 
 let boardCells = [];
 let renderedSize = 0;
+let focusPos = { r: 0, c: 0 };
 
 const cellAt = (r, c) => boardCells[r * renderedSize + c];
 
@@ -1239,15 +1231,24 @@ function ensureBoardDom(size) {
 
     const fragment = document.createDocumentFragment();
     boardCells = new Array(size * size);
+    focusPos = { r: Math.min(focusPos.r, size - 1), c: Math.min(focusPos.c, size - 1) };
     for (let r = 0; r < size; r++) {
+        // 列用 display: contents，保留 grid > row > gridcell 結構又不影響排版
+        const rowEl = document.createElement('div');
+        rowEl.className = 'board-row';
+        rowEl.setAttribute('role', 'row');
+        fragment.appendChild(rowEl);
         for (let c = 0; c < size; c++) {
             const cell = document.createElement('div');
             cell.className = 'cell';
             cell.setAttribute('role', 'gridcell');
+            // roving tabindex：整個盤面只有一格在 Tab 順序裡
+            cell.tabIndex = (r === focusPos.r && c === focusPos.c) ? 0 : -1;
             cell.dataset.r = r;
             cell.dataset.c = c;
             cell.dataset.cat = 'false';
             cell.dataset.paw = 'false';
+            cell.dataset.miss = 'false';
             cell.dataset.catStyle = '0';
 
             const face = document.createElement('div');
@@ -1261,11 +1262,17 @@ function ensureBoardDom(size) {
             const paw = document.createElement('div');
             paw.className = 'paw-mark';
             paw.setAttribute('aria-hidden', 'true');
-            paw.textContent = '🐾';
+            paw.innerHTML = PAW_SVG;
+
+            const miss = document.createElement('div');
+            miss.className = 'miss-mark';
+            miss.setAttribute('aria-hidden', 'true');
+            miss.innerHTML = MISS_SVG;
 
             cell.appendChild(face);
             cell.appendChild(paw);
-            fragment.appendChild(cell);
+            cell.appendChild(miss);
+            rowEl.appendChild(cell);
             boardCells[r * size + c] = cell;
         }
     }
@@ -1278,7 +1285,14 @@ function applyCellView(cellEl, cellState) {
     const style = cellState.cat ? (normalizeCatStyleId(cellState.catStyle) || 1) : 0;
     cellEl.dataset.cat = cellState.cat ? 'true' : 'false';
     cellEl.dataset.paw = cellState.paw ? 'true' : 'false';
+    cellEl.dataset.miss = cellState.miss ? 'true' : 'false';
     cellEl.dataset.catStyle = String(style);
+    const what = cellState.cat ? '貓咪'
+        : cellState.miss ? '確定沒有貓（放錯過）'
+            : cellState.paw ? '貓爪（沒有貓）' : '空白';
+    const r = Number(cellEl.dataset.r) + 1;
+    const c = Number(cellEl.dataset.c) + 1;
+    cellEl.setAttribute('aria-label', `第 ${r} 列第 ${c} 行，${cellEl.dataset.regionName || ''}，${what}`);
     if (style) {
         // 只在真的需要時才給 src；不設 src="" 以免瀏覽器重新請求整份文件
         const img = cellEl.firstElementChild.firstElementChild;
@@ -1292,15 +1306,20 @@ function syncBoardToState(state) {
         for (let c = 0; c < state.size; c++) {
             const cellEl = cellAt(r, c);
             const regionId = state.regions[r][c];
-            const tone = state.regionTones[regionId] || ((regionId - 1) % REGION_TONE_COUNT) + 1;
+            const tone = getRegionTone(state, regionId);
 
             cellEl.className = 'cell region-tone-' + tone;
+            cellEl.dataset.regionName = `${REGION_TONE_NAMES[(tone - 1) % REGION_TONE_NAMES.length]}色塊`;
             if (r > 0 && state.regions[r - 1][c] !== regionId) cellEl.classList.add('region-edge-top');
             if (c > 0 && state.regions[r][c - 1] !== regionId) cellEl.classList.add('region-edge-left');
 
             applyCellView(cellEl, state.cellStates[r][c]);
         }
     }
+}
+
+function getRegionTone(state, regionId) {
+    return state.regionTones?.[regionId] || ((regionId - 1) % REGION_TONE_COUNT) + 1;
 }
 
 function getCatStyle(state, r, c) {
@@ -1388,21 +1407,106 @@ function resetPointerState() {
 }
 
 function paintPaw(state, r, c, paw) {
+    // 貓咪與放錯過的格子都是確定的資訊，貓爪塗不上去
+    if (state.cellStates[r][c].cat || state.cellStates[r][c].miss) return;
     state.cellStates[r][c].paw = paw;
-    state.cellStates[r][c].cat = false;
     applyCellView(cellAt(r, c), state.cellStates[r][c]);
     updateClearButtonState(state);
     scheduleSave();
 }
 
+// 和已經放對的貓咪有沒有明顯衝突：同列、同行、同色塊，或貼在旁邊（含斜角）。
+// 只用來說明「為什麼錯」並指出擋住的那隻貓；放錯照樣扣心
+function findCatConflict(state, r, c) {
+    const regionId = state.regions[r][c];
+    let found = null;
+    for (let rr = 0; rr < state.size; rr++) {
+        for (let cc = 0; cc < state.size; cc++) {
+            if (!state.cellStates[rr][cc].cat) continue;
+            let reason = null;
+            if (Math.abs(rr - r) <= 1 && Math.abs(cc - c) <= 1) reason = 'adjacent';
+            else if (rr === r) reason = 'row';
+            else if (cc === c) reason = 'col';
+            else if (state.regions[rr][cc] === regionId) reason = 'region';
+            if (!reason) continue;
+            // 相鄰最具體，先回報
+            if (reason === 'adjacent') return { r: rr, c: cc, reason };
+            if (!found) found = { r: rr, c: cc, reason };
+        }
+    }
+    return found;
+}
+
+const CONFLICT_MESSAGES = {
+    adjacent: '太靠近旁邊的貓咪了（斜角也算）',
+    row: '這一列已經有貓咪了',
+    col: '這一行已經有貓咪了',
+    region: '這個色塊已經有貓咪了'
+};
+
+function flashConflictSource(r, c) {
+    const source = cellAt(r, c);
+    if (!source) return;
+    source.classList.remove('conflict-source');
+    // 重新觸發動畫
+    void source.offsetWidth;
+    source.classList.add('conflict-source');
+    setTimeout(() => {
+        const target = cellAt(r, c);
+        if (target) target.classList.remove('conflict-source');
+    }, 900);
+}
+
+// 讀給螢幕閱讀器：toast 只在放錯與輸贏時出現，放對時改用這個不顯示的 live region
+function announce(message) {
+    if (!srStatusEl) return;
+    srStatusEl.textContent = '';
+    requestAnimationFrame(() => {
+        srStatusEl.textContent = message;
+    });
+}
+
+function countCorrectCats(state) {
+    let correct = 0;
+    for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+            if (state.solution[r][c] === 1 && state.cellStates[r][c].cat) correct++;
+        }
+    }
+    return correct;
+}
+
+// 「放貓咪」的入口（放貓工具點一下、鍵盤 Enter）：
+// 標了貓爪的格子先擦掉貓爪，不直接放貓，避免玩家自己標過「沒有貓」的格子被誤點扣心
+function requestCat(state, r, c) {
+    const cellState = state.cellStates[r][c];
+    if (cellState.cat) return;
+    if (cellState.paw) {
+        paintPaw(state, r, c, false);
+        flushSave();
+        showToast('先擦掉貓爪了，確定要放貓咪就再點一次。');
+        return;
+    }
+    placeCat(state, r, c);
+}
+
 function placeCat(state, r, c) {
     const cellEl = cellAt(r, c);
+    const cellState = state.cellStates[r][c];
+    if (cellState.cat) return;
+
+    if (cellState.miss) {
+        showToast('這格已經確定沒有貓咪了。');
+        return;
+    }
 
     if (state.solution[r][c] === 1) {
-        const styleIndex = state.cellStates[r][c].catStyle || getCatStyle(state, r, c);
-        state.cellStates[r][c] = { cat: true, paw: false, catStyle: styleIndex };
+        const styleIndex = cellState.catStyle || getCatStyle(state, r, c);
+        state.cellStates[r][c] = { cat: true, paw: false, miss: false, catStyle: styleIndex };
         applyCellView(cellEl, state.cellStates[r][c]);
         sound.playMeow(normalizeCatStyleId(styleIndex) - 1);
+        const remaining = state.size - countCorrectCats(state);
+        if (remaining > 0) announce(`第 ${r + 1} 列第 ${c + 1} 行放對了，還差 ${remaining} 隻貓。`);
         checkWin(state);
         updateGameOverUI(state);
         updateClearButtonState(state);
@@ -1410,26 +1514,35 @@ function placeCat(state, r, c) {
         return;
     }
 
+    // 放錯一律扣心，並把這格標成「確定沒有貓」留在盤面上，同樣的錯不會再犯第二次。
+    // 若是和已放的貓明顯衝突，順便說明原因、指出擋住的那隻貓
+    const conflict = findCatConflict(state, r, c);
+    if (conflict) flashConflictSource(conflict.r, conflict.c);
     state.lives = clampLives(state.lives - 1);
     updateLives(state.lives);
-    state.cellStates[r][c] = { cat: false, paw: false, catStyle: 0 };
+    state.cellStates[r][c] = { cat: false, paw: false, miss: true, catStyle: 0 };
     applyCellView(cellEl, state.cellStates[r][c]);
+    cellEl.classList.remove('error');
+    void cellEl.offsetWidth;
     cellEl.classList.add('error');
     setTimeout(() => {
         const target = cellAt(r, c);
         if (target) target.classList.remove('error');
-    }, 400);
+    }, 700);
 
     sound.playHiss();
     if (state.lives === 0) {
         state.status = 'lost';
+        recordResult(state, false);
         saveNow();
-        showToast('遊戲結束！可重置盤面重新開始。', 'error');
+        showToast('3 顆心用完了。', 'error');
         updateGameOverUI(state);
         setTimeout(() => sound.playGameOver(), 380);
+        showResult(state, false);
     } else {
         saveNow();
-        showToast(`那裡沒有貓咪，還剩 ${state.lives} 顆心。`, 'error');
+        const reason = conflict ? CONFLICT_MESSAGES[conflict.reason] : '那裡沒有貓咪';
+        showToast(`${reason}，還剩 ${state.lives} 顆心。`, 'error');
     }
     updateClearButtonState(state);
 }
@@ -1448,6 +1561,15 @@ function handleBoardPointerDown(event) {
     const { r, c } = hit;
     if (state.cellStates[r][c].cat) return;
 
+    setFocusCell(r, c, false);
+
+    // 「放貓咪」工具：點一下直接放，不進入拖曳畫貓爪
+    if (currentTool === 'cat') {
+        resetPointerState();
+        requestCat(state, r, c);
+        return;
+    }
+
     const now = event.timeStamp || performance.now();
     const key = r + '-' + c;
     const window_ = TAP_WINDOW[event.pointerType] || TAP_WINDOW.mouse;
@@ -1459,9 +1581,11 @@ function handleBoardPointerDown(event) {
         return;
     }
 
+    const startCell = state.cellStates[r][c];
     drag.pointerId = event.pointerId;
     drag.active = true;
-    drag.value = !state.cellStates[r][c].paw;
+    // 從放錯過的格子起手：照樣可以往外拖曳塗貓爪，只是這格本身不變
+    drag.value = startCell.miss ? true : !startCell.paw;
     drag.lastR = r;
     drag.lastC = c;
     try {
@@ -1470,9 +1594,11 @@ function handleBoardPointerDown(event) {
         /* 沒有 capture 也還有 document 的 pointerup 保險 */
     }
     paintPaw(state, r, c, drag.value);
+    // 只有「把空格標成貓爪」的那一下能當雙擊的前半；
+    // 擦掉貓爪後快速再點只會把貓爪補回來，不會變成放貓扣心
     lastTapTime = now;
     lastTapCellKey = key;
-    lastTapArmed = true;
+    lastTapArmed = drag.value && !startCell.miss;
 }
 
 function handleBoardPointerMove(event) {
@@ -1542,30 +1668,80 @@ function endDrag() {
 
 function updateModeButtons() {
     modeBtns.forEach((btn) => {
-        btn.classList.toggle('active', Number(btn.dataset.size) === currentSize);
+        const on = Number(btn.dataset.size) === currentSize;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
     });
 }
 
 function isBoardEmpty(state) {
-    return state.cellStates.every((row) => row.every((cellState) => !cellState.cat && !cellState.paw));
+    return state.cellStates.every((row) => row.every((cellState) => !cellState.cat && !cellState.paw && !cellState.miss));
 }
 
+function hasPaws(state) {
+    return state.cellStates.some((row) => row.some((cellState) => cellState.paw));
+}
+
+// 「清空標記」只擦貓爪；輸掉之後同一顆按鈕變成「再試這題」，關掉結果卡片或重新整理也還能重玩同一題
 function updateClearButtonState(state) {
-    const empty = isBoardEmpty(state);
-    clearBtn.disabled = empty;
-    clearBtn.classList.toggle('disabled', empty);
+    const retry = state.status === 'lost';
+    clearBtn.dataset.mode = retry ? 'retry' : 'clear';
+    clearBtnLabel.textContent = retry ? '再試這題' : '清空標記';
+    const disabled = retry ? false : (state.status !== 'playing' || !hasPaws(state));
+    clearBtn.disabled = disabled;
+    clearBtn.classList.toggle('disabled', disabled);
 }
 
+// 過關和輸掉分開：輸了才蓋上灰霧；過關的盤面保持全彩，擦掉推理過程（貓爪、叉叉），只留回到家的貓
 function updateGameOverUI(state) {
     const isOver = state.status !== 'playing';
-    boardEl.classList.toggle('frozen', isOver);
+    boardEl.classList.toggle('frozen', state.status === 'lost');
+    boardEl.classList.toggle('won', state.status === 'won');
     resetBtn.classList.toggle('highlight', isOver);
+}
+
+// 最後一隻貓回家的那一刻：每隻貓依位置輪流在自己的色塊裡輕跳一下、坐定。
+// 只在過關當下播一次，重新整理回到已過關的盤面不會重播
+function playSettle(state) {
+    let order = 0;
+    for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+            if (!state.cellStates[r][c].cat) continue;
+            cellAt(r, c).style.setProperty('--settle-i', String(order++));
+        }
+    }
+    boardEl.classList.remove('settling');
+    void boardEl.offsetWidth;
+    boardEl.classList.add('settling');
+    setTimeout(() => boardEl.classList.remove('settling'), 450 + order * 55 + 100);
+}
+
+// 愛心：自己畫的 SVG（emoji 在各平台長得不一樣，黑心在深色模式還會消失）。
+// 三顆常駐 DOM，只切換 lost；用掉的心留一圈外框，看得出總共有 3 顆
+const HEART_PATH = 'M12 20.3s-7.4-4.5-9.2-9C1.6 8.2 3.4 4.9 6.7 4.6c2-.2 3.9.8 5.3 2.6 1.4-1.8 3.3-2.8 5.3-2.6 3.3.3 5.1 3.6 3.9 6.7-1.8 4.5-9.2 9-9.2 9z';
+
+function ensureLifeIcons() {
+    if (livesEl.childElementCount === 3) return;
+    livesEl.textContent = '';
+    for (let i = 0; i < 3; i++) {
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        heart.setAttribute('viewBox', '0 0 24 24');
+        heart.setAttribute('aria-hidden', 'true');
+        heart.setAttribute('focusable', 'false');
+        heart.classList.add('life');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', HEART_PATH);
+        heart.appendChild(path);
+        livesEl.appendChild(heart);
+    }
 }
 
 function updateLives(lives) {
     const safeLives = clampLives(lives);
-    livesEl.textContent = '❤️'.repeat(safeLives) + '🖤'.repeat(3 - safeLives);
+    ensureLifeIcons();
+    Array.from(livesEl.children).forEach((heart, i) => heart.classList.toggle('lost', i >= safeLives));
     livesEl.setAttribute('aria-label', `剩餘 ${safeLives} 顆心`);
+    livesEl.title = `剩餘 ${safeLives} 顆心`;
 }
 
 function showToast(message, type = 'info') {
@@ -1586,7 +1762,7 @@ function initGame(size) {
     updateLives(state.lives);
 
     ensureBoardDom(size);
-    boardEl.classList.remove('celebrate');
+    boardEl.classList.remove('celebrate', 'settling');
     syncBoardToState(state);
     updateGameOverUI(state);
     updateClearButtonState(state);
@@ -1600,10 +1776,11 @@ function performReset() {
     initGame(currentSize);
 }
 
+// 只擦掉玩家自己畫的貓爪；放對的貓咪與放錯過的叉叉都是遊戲確認過的資訊，保留
 function performClear() {
     discardPendingSave();
     const state = getState(currentSize);
-    state.cellStates = createEmptyCellStates(state.size);
+    state.cellStates.forEach((row) => row.forEach((cellState) => { cellState.paw = false; }));
     saveGameStates();
     initGame(currentSize);
 }
@@ -1625,40 +1802,279 @@ function checkWin(state) {
 
     if (correctCats === state.size && complete) {
         state.status = 'won';
+        // 先記下舊的最快紀錄，結果卡片才知道這次是不是新紀錄
+        const prevBest = (loadStats()[state.size] || {}).bestTime;
+        recordResult(state, true);
         saveNow();
         boardEl.classList.add('celebrate');
-        showToast('恭喜幫貓咪們都放回家中！', 'success');
+        updateGameOverUI(state);
+        playSettle(state);
+        showToast('貓咪都回家了！', 'success');
         setTimeout(() => sound.playPurr(), 260);
+        showResult(state, true, prevBest);
     } else {
         scheduleSave();
     }
 }
 
+// 對話框一律用原生 <dialog>：showModal() 自帶背景 inert、Esc 關閉與焦點圈；
+// 關閉時焦點回到開啟它的按鈕
+function openDialog(dialog, focusTarget) {
+    if (!dialog || dialog.open) return;
+    const opener = document.activeElement;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    if (focusTarget) focusTarget.focus();
+    dialog.addEventListener('close', () => {
+        if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
+    }, { once: true });
+}
+
+function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    else dialog.removeAttribute('open');
+}
+
 function openHelp() {
-    helpOverlay.classList.remove('hidden');
+    openDialog(helpOverlay, helpCloseBtn);
 }
 
 function closeHelp() {
-    helpOverlay.classList.add('hidden');
+    closeDialog(helpOverlay);
 }
 
 function openConfirm(action) {
     pendingConfirmAction = action;
     if (action === 'clear') {
-        confirmTitleEl.textContent = '清空盤面';
-        confirmMessageEl.textContent = '確定要清空目前的標記與貓咪嗎？此動作無法復原。';
-        confirmOkBtn.textContent = '清空';
+        confirmTitleEl.textContent = '清空標記';
+        confirmMessageEl.textContent = '確定要擦掉所有貓爪嗎？已經放對的貓咪和打叉的格子會留著。';
+        confirmOkBtn.textContent = '擦掉貓爪';
     } else {
-        confirmTitleEl.textContent = '重置盤面';
-        confirmMessageEl.textContent = '確定要重置目前盤面嗎？進度將會消失。';
-        confirmOkBtn.textContent = '重置';
+        confirmTitleEl.textContent = '換新題目';
+        confirmMessageEl.textContent = '確定要換一題嗎？目前的進度會消失。';
+        confirmOkBtn.textContent = '換新題目';
     }
-    confirmOverlay.classList.remove('hidden');
+    openDialog(confirmOverlay, confirmCancelBtn);
 }
 
 function closeConfirm() {
-    confirmOverlay.classList.add('hidden');
+    closeDialog(confirmOverlay);
     pendingConfirmAction = null;
+}
+
+/* ---------- 計時、戰績與結果 ---------- */
+
+function formatTime(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function loadStats() {
+    try {
+        const data = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+        return (data && typeof data === 'object') ? data : {};
+    } catch (error) {
+        return {};
+    }
+}
+
+function recordResult(state, won) {
+    const stats = loadStats();
+    const entry = stats[state.size] || { wins: 0, losses: 0, bestTime: null };
+    if (won) {
+        entry.wins += 1;
+        const t = Math.floor(state.elapsed || 0);
+        if (entry.bestTime === null || t < entry.bestTime) entry.bestTime = t;
+    } else {
+        entry.losses += 1;
+    }
+    stats[state.size] = entry;
+    try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    } catch (error) {
+        /* 隱私模式存不了就只顯示這一局 */
+    }
+    return entry;
+}
+
+// 放對的貓咪依位置排成一列（失敗時只放一隻陪著），交給共用過關卡片當個性內容
+function buildMeowParade(state, won) {
+    const list = document.createElement('ul');
+    list.className = won ? 'meow-parade' : 'meow-parade meow-parade--rest';
+    const cats = [];
+    for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+            if (state.solution[r][c] !== 1) continue;
+            const cell = state.cellStates[r][c];
+            cats.push({
+                style: normalizeCatStyleId(cell.catStyle) || getCatStyle(state, r, c) || 1,
+                tone: getRegionTone(state, state.regions[r][c])
+            });
+        }
+    }
+    const shown = won ? cats : cats.slice(0, 1);
+    list.setAttribute('role', 'img');
+    list.setAttribute('aria-label', won ? `${shown.length} 隻貓咪都回家了` : '貓咪在旁邊等你再試一次');
+    shown.forEach(({ style, tone }, i) => {
+        const item = document.createElement('li');
+        item.style.setProperty('--i', String(i));
+        // 底色用牠所在色塊的顏色：盤面上住哪一塊，卡片上就坐在哪個顏色
+        item.style.setProperty('--tile', `var(--region-${tone})`);
+        const img = document.createElement('img');
+        img.src = catAssetPaths[normalizeCatStyleId(style) || 1];
+        img.alt = '';
+        item.appendChild(img);
+        list.appendChild(item);
+    });
+    return list;
+}
+
+function showResult(state, won, prevBest) {
+    const entry = loadStats()[state.size] || { wins: 0, bestTime: null };
+    const elapsed = Math.floor(state.elapsed || 0);
+    const celebrate = (typeof BoboCelebrate !== 'undefined') ? BoboCelebrate : null;
+    if (!celebrate) return;
+    const isBest = won && celebrate.isNewRecord(prevBest, elapsed, { lowerIsBetter: true });
+    const options = {
+        outcome: won ? 'win' : 'lose',
+        gameName: 'Meowdoku 貓咪數獨',
+        title: won ? '貓咪都回家了！' : '愛心用完了',
+        subtitle: won
+            ? `${state.size}×${state.size} 的每一隻貓都放對了${isBest && prevBest != null ? '，刷新這個尺寸的最快紀錄' : ''}。`
+            : '這題還沒解完。再試一次會從頭重玩同一題，愛心補滿。',
+        stats: won
+            ? [
+                { label: '用時', value: celebrate.formatDuration(elapsed), isBest },
+                { label: '剩餘愛心', value: `${clampLives(state.lives)} / 3` },
+                { label: '累計過關', value: `${entry.wins} 次` }
+            ]
+            : [
+                { label: '用時', value: celebrate.formatDuration(elapsed) },
+                { label: '此尺寸最快', value: entry.bestTime === null ? '還沒有' : celebrate.formatDuration(entry.bestTime) }
+            ],
+        extra: buildMeowParade(state, won),
+        // 卡片的淺色主色比遊戲的 #765bd8 深一階：「新紀錄」小字放在淡紫統計格上要 ≥ 4.5:1（5.3:1）
+        accent: '#6a4ec8',
+        accentDark: '#b5aaff',
+        primary: won
+            ? { label: '下一題', onClick: () => performReset() }
+            : { label: '再試一次', onClick: () => retrySamePuzzle() },
+        secondary: won
+            ? { label: '看盤面' }
+            : { label: '換一題', onClick: () => performReset() }
+    };
+    // 等最後一隻貓的動畫與音效走完再跳出；勝利時貓咪在卡片上叫一聲打招呼（音效關閉就安靜）
+    setTimeout(() => {
+        celebrate.show(options);
+        if (won) setTimeout(() => sound.playMeow(Math.floor(Math.random() * 8)), 260);
+    }, prefersReducedMotion() ? 0 : 700);
+}
+
+function prefersReducedMotion() {
+    try {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (error) {
+        return false;
+    }
+}
+
+// 失敗後「再試一次」：同一題、心數補滿、清掉所有標記
+function retrySamePuzzle() {
+    discardPendingSave();
+    const state = getState(currentSize);
+    state.cellStates = createEmptyCellStates(state.size);
+    state.lives = 3;
+    state.status = 'playing';
+    state.elapsed = 0;
+    saveGameStates();
+    initGame(currentSize);
+}
+
+// 一秒累計一次用時（只在進行中且頁面可見時），每 5 秒順手排一次存檔
+setInterval(() => {
+    if (document.hidden) return;
+    const state = gameStates[currentSize];
+    if (!state || state.status !== 'playing') return;
+    if (isBoardEmpty(state) && !state.elapsed) return; // 還沒開始動手就不計時
+    state.elapsed = (state.elapsed || 0) + 1;
+    if (state.elapsed % 5 === 0) scheduleSave();
+}, 1000);
+
+/* ---------- 工具與鍵盤 ---------- */
+
+let currentTool = 'paw';
+
+function loadTool() {
+    try {
+        return localStorage.getItem(TOOL_KEY) === 'cat' ? 'cat' : 'paw';
+    } catch (error) {
+        return 'paw';
+    }
+}
+
+function setTool(tool) {
+    currentTool = tool === 'cat' ? 'cat' : 'paw';
+    toolBtns.forEach((btn) => {
+        const on = btn.dataset.tool === currentTool;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+    if (toolHintEl) {
+        // 兩種提示都控制在一行左右，提示區另外保留固定高度，切換工具時下方按鈕不會跳
+        toolHintEl.textContent = currentTool === 'cat'
+            ? '點一下放貓咪；放錯會扣 1 顆心。'
+            : '點或拖曳標記沒有貓的格子；空格點兩下放貓咪。';
+    }
+    boardEl.dataset.tool = currentTool;
+    try {
+        localStorage.setItem(TOOL_KEY, currentTool);
+    } catch (error) {
+        /* 寫不進去就只在這次有效 */
+    }
+}
+
+function setFocusCell(r, c, focus) {
+    const prev = cellAt(focusPos.r, focusPos.c);
+    if (prev) prev.tabIndex = -1;
+    focusPos = { r, c };
+    const next = cellAt(r, c);
+    if (!next) return;
+    next.tabIndex = 0;
+    if (focus) next.focus();
+}
+
+function handleBoardKeydown(event) {
+    const cellEl = event.target.closest ? event.target.closest('.cell') : null;
+    if (!cellEl) return;
+    let r = Number(cellEl.dataset.r);
+    let c = Number(cellEl.dataset.c);
+    const size = currentSize;
+    switch (event.key) {
+        case 'ArrowUp': r = Math.max(0, r - 1); break;
+        case 'ArrowDown': r = Math.min(size - 1, r + 1); break;
+        case 'ArrowLeft': c = Math.max(0, c - 1); break;
+        case 'ArrowRight': c = Math.min(size - 1, c + 1); break;
+        case 'Home': c = 0; break;
+        case 'End': c = size - 1; break;
+        case ' ':
+        case 'Enter': {
+            event.preventDefault();
+            const state = getState(currentSize);
+            const cellState = state.cellStates[r][c];
+            if (state.status !== 'playing' || cellState.cat) return;
+            if (event.key === 'Enter') requestCat(state, r, c);
+            else if (!cellState.miss) {
+                paintPaw(state, r, c, !cellState.paw);
+                flushSave();
+            }
+            return;
+        }
+        default:
+            return;
+    }
+    event.preventDefault();
+    setFocusCell(r, c, true);
 }
 
 // 在 Console 呼叫： checkPlayerSolutionUnique()，會輸出是否正確與是否唯一
@@ -1713,7 +2129,11 @@ resetBtn.addEventListener('click', () => {
 
 clearBtn.addEventListener('click', () => {
     const state = getState(currentSize);
-    if (isBoardEmpty(state)) return;
+    if (state.status === 'lost') {
+        retrySamePuzzle();
+        return;
+    }
+    if (state.status !== 'playing' || !hasPaws(state)) return;
     openConfirm('clear');
 });
 
@@ -1726,25 +2146,25 @@ confirmOkBtn.addEventListener('click', () => {
     }
     closeConfirm();
 });
-confirmOverlay.addEventListener('click', (event) => {
-    if (event.target === confirmOverlay) closeConfirm();
+// 點對話框外的背景也可以關閉（點在 dialog 本身而非內容時，target 就是 dialog）
+[confirmOverlay, helpOverlay].forEach((dialog) => {
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closeDialog(dialog);
+    });
 });
+confirmOverlay.addEventListener('close', () => { pendingConfirmAction = null; });
 
 helpBtn.addEventListener('click', openHelp);
 helpCloseBtn.addEventListener('click', closeHelp);
-helpOverlay.addEventListener('click', (event) => {
-    if (event.target === helpOverlay) closeHelp();
-});
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-        closeHelp();
-        closeConfirm();
-    }
+
+
+toolBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setTool(btn.dataset.tool));
 });
 
-darkModeToggle.addEventListener('click', () => {
-    applyDarkMode(!darkMode);
-});
+boardEl.addEventListener('keydown', handleBoardKeydown);
+
+darkModeToggle.addEventListener('click', toggleTheme);
 
 if (soundBtn) {
     soundBtn.addEventListener('click', () => {
@@ -1809,6 +2229,8 @@ const savedGameData = loadSavedGameData();
 currentSize = savedGameData.currentSize;
 gameStates = savedGameData.states;
 
-applyDarkMode(loadDarkModePreference());
+initTheme();
 updateSoundButton();
+setTool(loadTool());
 initGame(currentSize);
+// 重新整理時若這題已經結束，盤面維持凍結；不自動再跳結果對話框

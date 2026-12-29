@@ -6,118 +6,140 @@
 :root {
     color-scheme: light;
 
-    /* 品牌色 */
-    --primary-gradient-start: #a65fc9;
-    --primary-gradient-end: #8e44ad;
-    --accent: #8e44ad;
-    --accent-strong: #7a389a;
+    /* 品牌色：和首頁卡片同一支紫（#765bd8），白字對比 4.9:1 */
+    --accent: #765bd8;
     --accent-fg: #ffffff;
-    --accent-glow: rgba(142, 68, 173, 0.4);
+    --accent-glow: rgba(118, 91, 216, 0.38);
 
-    /* 介面 */
-    --inactive-btn-text: #6b6274;
-    --active-btn-text: #332b3a;
-    --page-bg: #fdfbff;
-    --text-color: #332b3a;
+    /* 介面：中性色只帶一點點紫，讓盤面的顏色當主角 */
+    --inactive-btn-text: #646073;
+    --active-btn-text: #2a2538;
+    --page-bg: #faf9fe;
+    --text-color: #2a2538;
     --surface-color: #ffffff;
-    --surface-alt: #f3eef6;
-    --line-color: #e8dcf0;
-    --shadow-soft: rgba(74, 49, 90, 0.08);
+    --surface-alt: #f1eefb;
+    --line-color: #dfdaf3;
+    --shadow-soft: rgba(55, 40, 110, 0.08);
 
     /* 棋盤 */
-    --board-border: #b79ccb;
-    --board-shadow: rgba(120, 72, 155, 0.18);
-    --grid-line: rgba(58, 40, 70, 0.14);
-    --region-boundary: #4a4048;
-    --cell-error-bg: #ff9f9f;
-    --frozen-veil: rgba(253, 251, 255, 0.18);
+    --board-border: #b8b0e1;
+    --board-shadow: rgba(90, 70, 170, 0.16);
+    --grid-line: rgba(42, 37, 56, 0.12);
+    --region-boundary: #373148;
+    /* 放錯的閃紅：飽和、偏暗，和 8 個粉彩色塊都拉得開（最小 ΔE_OK 0.24） */
+    --cell-error-bg: #e5484d;
+    --frozen-veil: rgba(250, 249, 254, 0.18);
+    /* 盤面焦點框：深墨外框＋白色內圈，任何色塊上都 ≥ 8:1，也和 2px 的色塊邊界分得開 */
+    --focus-ring: #2a2538;
+    --focus-halo: #ffffff;
+    --segment-active-bg: #ffffff;
     --cat-filter: none;
-    --paw-filter: none;
-    --paw-disc: transparent;
+    /* 貓爪是玩家的推理筆記：半透明墨色疊在色塊上變成該色的深一階，
+       不透明度取「8 個色塊上都 ≥ 3:1」的最小值（3.2~3.9:1），比黑貓淡、但看得清楚 */
+    --paw-color: rgba(42, 37, 56, 0.6);
+    /* 放錯過的叉叉：遊戲證實的資訊，比貓爪更實（5.1:1 以上） */
+    --miss-color: rgba(42, 37, 56, 0.82);
+    /* 愛心：剩下的是實心紅，用掉的只留外框 */
+    --life-color: #d5455d;
+    --life-lost: #8f8aa3;
 
-    /* 莫蘭迪霧面調：8 個大地色相＋交錯亮度 L=0.71~0.91 C≤0.075；最小 dE_OK = 0.111 */
-    --region-1: #FFD5DB;
-    /* 灰玫瑰 */
-    --region-2: #EBB09E;
-    /* 陶土 */
-    --region-3: #BA9B6F;
-    /* 赭黃 */
-    --region-4: #C3DBA6;
-    /* 鼠尾草 */
-    --region-5: #82C0AF;
-    /* 灰綠松 */
-    --region-6: #ACE7FF;
-    /* 霧藍 */
-    --region-7: #BCBBF1;
-    /* 灰紫 */
-    --region-8: #BE92B9;
+    /* 粉彩色塊：色相沿色環每 40° 左右排一格（tone 1→8 依序繞一圈），
+       彩度統一 C≈0.06~0.085、亮度 L=0.80~0.95 一高一低交錯。
+       出題時 tone 是等距挑的，所以色環上相鄰的兩色很少同時出現；
+       黑貓在每一色上的對比都 ≥ 12:1 */
+    --region-1: #feb9ba;
+    /* 玫瑰 */
+    --region-2: #ffcfa6;
+    /* 杏桃 */
+    --region-3: #f9f1af;
+    /* 奶油黃 */
+    --region-4: #b7e3ad;
+    /* 嫩綠 */
+    --region-5: #b8f2ea;
+    /* 薄荷 */
+    --region-6: #a5d5f3;
+    /* 天藍 */
+    --region-7: #dccffd;
+    /* 薰衣草 */
+    --region-8: #e6addb;
     /* 藕紫 */
 
     /* 狀態 */
     --toast-error-bg: #b33a45;
     --toast-error-fg: #ffffff;
-    --overlay-color: rgba(35, 24, 45, 0.48);
+    --overlay-color: rgba(30, 24, 52, 0.48);
     --modal-bg: #ffffff;
-    --modal-text: #635a6b;
+    --modal-text: #5c576d;
 
-    /* 版面 */
-    --board-chrome: 250px;
+    /* 版面：直式時盤面以外的高度（實測 407px），盤面寬度不超過「視窗高 − 這個值」，整頁不必捲動 */
+    --board-chrome: 408px;
+    /* 橫式兩欄時盤面上下要扣掉的高度：body 上下內距 32 + 頂端列 44 + 間距 16 */
+    --board-chrome-landscape: 92px;
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --primary-gradient-start: #dcb8f5;
-    --primary-gradient-end: #b58ce2;
-    --accent: #c9a3e8;
-    --accent-strong: #d9bcf2;
-    --accent-fg: #241a2e;
-    --accent-glow: rgba(201, 163, 232, 0.42);
+    --accent: #b5aaff;
+    --accent-fg: #1a172c;
+    --accent-glow: rgba(181, 170, 255, 0.4);
 
-    --inactive-btn-text: #a79bb2;
-    --active-btn-text: #f1eaf7;
-    --page-bg: #16121d;
-    --text-color: #eee6f5;
-    --surface-color: #221b2c;
-    --surface-alt: #2a2236;
-    --line-color: #3a2f4a;
+    --inactive-btn-text: #aba8bd;
+    --active-btn-text: #eeedf6;
+    --page-bg: #12101a;
+    --text-color: #eeedf6;
+    --surface-color: #1e1c29;
+    --surface-alt: #282535;
+    --line-color: #383549;
     --shadow-soft: rgba(0, 0, 0, 0.32);
 
-    --board-border: #6b5a7a;
+    --board-border: #56506f;
     --board-shadow: rgba(0, 0, 0, 0.46);
-    --grid-line: rgba(240, 230, 250, 0.16);
-    --region-boundary: #ded5d0;
-    --cell-error-bg: #a83a48;
-    --frozen-veil: rgba(12, 8, 18, 0.3);
-    /* 8 隻貓咪 SVG 都是 fill:#000，深色模式反轉成米白才看得見（對比 ≥7.8:1） */
-    --cat-filter: invert(0.94);
-    --paw-filter: grayscale(1) invert(1) brightness(0.96);
-    --paw-disc: transparent;
+    --grid-line: rgba(240, 238, 250, 0.14);
+    --region-boundary: #dedceb;
+    /* 深色盤面上用亮紅閃一下，和所有寶石色塊都拉得開（最小 ΔE_OK 0.18） */
+    --cell-error-bg: #f0525a;
+    --frozen-veil: rgba(10, 8, 18, 0.3);
+    /* 淺色外框＋深色內圈，每個寶石色塊上 ≥ 3.9:1 */
+    --focus-ring: #eeedf6;
+    --focus-halo: #12101a;
+    /* 選中的尺寸要比軌道亮，不能比軌道暗（原本 1.12:1 幾乎看不出來） */
+    --segment-active-bg: #3a3650;
+    /* 8 隻貓咪 SVG 都是 fill:#000，深色模式反轉成米白才看得見 */
+    --cat-filter: invert(0.96);
+    /* 同樣取「8 個色塊上都 ≥ 3:1」：金黃色塊最亮，是決定值的那一格 */
+    --paw-color: rgba(244, 242, 252, 0.76);
+    --miss-color: rgba(244, 242, 252, 0.92);
+    --life-color: #f6838e;
+    --life-lost: #6e6a84;
 
-    /* 莫蘭迪深色：同色相族壓暗，交錯亮度 L=0.26~0.46 C≤0.075；最小 dE_OK = 0.114
-       低彩度靠亮度錯開拉出辨識度，而不是靠提高彩度 */
-    --region-1: #794851;
-    /* 灰玫瑰 */
-    --region-2: #411305;
-    /* 陶土 */
-    --region-3: #543809;
-    /* 赭黃 */
-    --region-4: #4C6031;
-    /* 鼠尾草 */
-    --region-5: #00382D;
-    /* 灰綠松 */
-    --region-6: #165B72;
-    /* 霧藍 */
-    --region-7: #211D44;
-    /* 灰紫 */
-    --region-8: #522D4F;
-    /* 藕紫 */
+    /* 寶石色塊：同一圈色相壓暗，亮度 L=0.42~0.56 高低交錯、彩度 C≈0.08~0.13。
+       用數值搜尋把任兩色的距離拉到 ΔE_OK ≥ 0.097（舊版 0.074），
+       暖色系（覆盆子、銅橘、金黃、梅紫）不再擠成一片咖啡色；
+       金黃刻意鎖在較亮、較飽和的區間，避免暗黃變成橄欖綠。
+       反白貓咪在每一色上 ≥ 4.2:1 */
+    --region-1: #7f2942;
+    /* 覆盆子 */
+    --region-2: #9e461e;
+    /* 銅橘 */
+    --region-3: #966e1e;
+    /* 金黃 */
+    --region-4: #065d2d;
+    /* 翡翠 */
+    --region-5: #2d7d84;
+    /* 湖水 */
+    --region-6: #0d5286;
+    /* 藍寶 */
+    --region-7: #6c67af;
+    /* 長春花 */
+    --region-8: #704778;
+    /* 梅紫 */
 
     --toast-error-bg: #ff8f9a;
     --toast-error-fg: #2a1015;
-    --overlay-color: rgba(4, 8, 16, 0.72);
-    --modal-bg: #221b2c;
-    --modal-text: #cabfda;
+    --overlay-color: rgba(4, 3, 12, 0.72);
+    --modal-bg: #1e1c29;
+    --modal-text: #bebbd0;
 }
 
 /* ==========================================================================
@@ -141,7 +163,7 @@ body {
     margin: 0;
     padding:
         max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: ui-rounded, "SF Pro Rounded", "Noto Sans TC", system-ui, -apple-system, "Segoe UI", sans-serif;
     background-color: var(--page-bg);
     display: flex;
     justify-content: center;
@@ -157,6 +179,19 @@ button {
 
 a {
     -webkit-tap-highlight-color: transparent;
+}
+
+/* 只給螢幕閱讀器的文字 */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 button:focus-visible,
@@ -188,7 +223,7 @@ a:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 44px;
     gap: 6px;
     color: var(--inactive-btn-text);
     background-color: var(--surface-color);
@@ -208,8 +243,8 @@ a:focus-visible {
 }
 
 .theme-toggle-btn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -227,6 +262,11 @@ a:focus-visible {
 
 .theme-toggle-btn.active {
     color: var(--accent);
+}
+
+.static-icon {
+    width: 20px;
+    height: 20px;
 }
 
 .theme-icon {
@@ -283,31 +323,125 @@ a:focus-visible {
 
 .header-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 4px 10px;
 }
 
 .h1 {
     margin: 0;
-    font-family: 'Baloo 2', 'Segoe UI', sans-serif;
+    font-family: 'Baloo 2', ui-rounded, "Noto Sans TC", system-ui, sans-serif;
     font-weight: 800;
-    letter-spacing: 1px;
-    font-size: clamp(1.75rem, 7.5vw, 2.2rem);
+    letter-spacing: 0.5px;
+    font-size: clamp(1.4rem, 6vw, 2rem);
     line-height: 1.15;
-    background: linear-gradient(135deg, var(--primary-gradient-start), var(--primary-gradient-end));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    white-space: nowrap;
+    color: var(--text-color);
+    /* 可以換行：字放大到 200% 時標題折行、愛心掉到下一行，不會撐出水平捲軸 */
+    min-width: 0;
+    text-wrap: balance;
 }
 
 .lives {
-    font-size: clamp(1rem, 4vw, 1.2rem);
-    letter-spacing: 2px;
-    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     flex-shrink: 0;
+    margin-left: auto;
     min-height: 1.4em;
+    /* 愛心跟著文字大小縮放（使用者放大字級時一起變大） */
+    font-size: clamp(0.95rem, 4.4vw, 1.15rem);
+}
+
+.life {
+    width: 1.35em;
+    height: 1.35em;
+    display: block;
+    color: var(--life-color);
+    fill: currentColor;
+    fill-opacity: 1;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    transition: color 0.3s ease, fill-opacity 0.3s ease, transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.life.lost {
+    color: var(--life-lost);
+    fill-opacity: 0;
+    transform: scale(0.86);
+}
+
+.game-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.game-goal,
+.tool-hint {
+    margin: 0;
+    color: var(--modal-text);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.game-goal {
+    margin-top: -8px;
+}
+
+/* 工具切換：點一下放貓爪或放貓咪 */
+.tool-row {
+    display: flex;
+    gap: 8px;
+}
+
+.tool-btn {
+    flex: 1;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 2px solid var(--line-color);
+    border-radius: 10px;
+    background-color: var(--surface-color);
+    color: var(--inactive-btn-text);
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.tool-btn.active {
+    border-color: var(--accent);
+    background-color: var(--surface-alt);
+    color: var(--active-btn-text);
+}
+
+/* 工具圖示跟著按鈕文字色走：貓爪是內嵌 SVG，貓咪用 mask 把黑貓 SVG 染成 currentColor */
+.tool-icon {
+    width: 1.3em;
+    height: 1.3em;
+    flex-shrink: 0;
+}
+
+.tool-icon--cat {
+    display: inline-block;
+    background-color: currentColor;
+    -webkit-mask: url("images/2.svg") center / contain no-repeat;
+    mask: url("images/2.svg") center / contain no-repeat;
+}
+
+.tool-btn.active .tool-icon {
+    color: var(--accent);
+}
+
+.tool-hint {
+    margin-top: -6px;
+    font-size: 0.85rem;
+    /* 保留兩行高度：切換工具時提示從兩行變一行，下面的按鈕也不會跳 */
+    min-height: 3em;
 }
 
 /* ==========================================================================
@@ -316,29 +450,33 @@ a:focus-visible {
 
 .toggle-container {
     display: flex;
-    width: 100%;
-    gap: 4px;
+    /* 設定一次就很少再動：縮成靠左的小一號分段按鈕，不和常用的工具按鈕搶位置 */
+    align-self: flex-start;
+    gap: 2px;
     background-color: var(--surface-alt);
-    padding: 4px;
+    padding: 3px;
     border-radius: 10px;
 }
 
 .mode-btn {
+    min-height: 40px;
+    min-width: 68px;
     background-color: transparent;
-    flex: 1;
+    flex: 0 0 auto;
     border: none;
-    border-radius: 6px;
+    border-radius: 7px;
     font-weight: bold;
-    font-size: 1.1rem;
-    padding: 10px 0;
+    font-size: 1rem;
+    padding: 6px 14px;
     cursor: pointer;
     transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
     color: var(--inactive-btn-text);
 }
 
+/* 選中的尺寸：和工具按鈕同一套「主色框＝選中」的語言 */
 .mode-btn.active {
-    background-color: var(--surface-color);
-    box-shadow: 0 2px 5px var(--shadow-soft);
+    background-color: var(--segment-active-bg);
+    box-shadow: 0 2px 5px var(--shadow-soft), inset 0 0 0 2px var(--accent);
     color: var(--active-btn-text);
 }
 
@@ -348,16 +486,19 @@ a:focus-visible {
 
 .controls-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 12px;
 }
 
 .action-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    font-weight: 700;
     border: none;
     border-radius: 10px;
     background-color: var(--surface-alt);
@@ -371,6 +512,16 @@ a:focus-visible {
     background-color: var(--accent);
     color: var(--accent-fg);
     animation: pulseGlow 1.6s ease-in-out infinite;
+}
+
+/* 清空標記／再試這題：同一顆按鈕，圖示跟著模式換 */
+#clearBtn .icon-retry,
+#clearBtn[data-mode="retry"] .icon-clear {
+    display: none;
+}
+
+#clearBtn[data-mode="retry"] .icon-retry {
+    display: block;
 }
 
 .action-btn:disabled,
@@ -399,7 +550,7 @@ a:focus-visible {
 .board-container {
     position: relative;
     /* 高度上限：避免橫向／矮螢幕時方形棋盤爆出畫面（棋盤 touch-action:none 無法捲動） */
-    width: min(100%, max(260px, calc(100dvh - var(--board-chrome))));
+    width: min(100%, max(240px, calc(100dvh - var(--board-chrome))));
     aspect-ratio: 1;
     margin-inline: auto;
     background-color: var(--surface-alt);
@@ -438,6 +589,42 @@ a:focus-visible {
     animation: boardGlow 1.1s ease-out 2;
 }
 
+/* 過關的盤面：全彩不加霧，推理過程（貓爪、叉叉）淡出，只留回到家的貓咪 */
+.board-container.won .paw-mark,
+.board-container.won .miss-mark {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+
+.board-container.won .cell,
+.board-container.frozen .cell {
+    cursor: default;
+}
+
+/* 每隻貓依位置輪流輕跳一下、坐定（只動 img，不打斷最後一隻貓的 catPop） */
+.board-container.settling .cell[data-cat="true"] .cat-face img {
+    animation: catSettle 0.45s cubic-bezier(0.25, 1, 0.5, 1) both;
+    animation-delay: calc(var(--settle-i, 0) * 55ms);
+}
+
+@keyframes catSettle {
+    0% {
+        transform: translateY(0) scale(1);
+    }
+
+    40% {
+        transform: translateY(-14%) scale(1.06);
+    }
+
+    75% {
+        transform: translateY(3%) scale(0.98);
+    }
+
+    100% {
+        transform: translateY(0) scale(1);
+    }
+}
+
 @keyframes boardGlow {
 
     0%,
@@ -474,6 +661,19 @@ a:focus-visible {
     border: none;
     border-radius: 0;
     transition: transform 0.15s ease, background-color 0.25s ease;
+}
+
+/* 列只為了無障礙結構，不參與格線排版 */
+.board-row {
+    display: contents;
+}
+
+/* 鍵盤焦點：雙層內框（外框＋反色內圈），任何色塊上都看得見，也不會被盤面的 overflow: hidden 裁掉 */
+.cell:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--focus-halo);
+    z-index: 4;
 }
 
 /* 命中判定一律用座標換算，格子內容不該吃到指標事件 */
@@ -552,7 +752,8 @@ a:focus-visible {
 /* --- 貓咪與貓掌：常駐 DOM，用 data 屬性切換（拖曳時零 DOM 異動） --- */
 
 .cell>.cat-face,
-.cell>.paw-mark {
+.cell>.paw-mark,
+.cell>.miss-mark {
     display: none;
 }
 
@@ -560,7 +761,8 @@ a:focus-visible {
     display: flex;
 }
 
-.cell[data-paw="true"]>.paw-mark {
+.cell[data-paw="true"]>.paw-mark,
+.cell[data-miss="true"]>.miss-mark {
     display: flex;
 }
 
@@ -572,7 +774,7 @@ a:focus-visible {
     align-items: center;
     justify-content: center;
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
-    animation: catPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: catPop 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 :root[data-theme="dark"] .cell .cat-face {
@@ -591,16 +793,31 @@ a:focus-visible {
 .cell .paw-mark {
     position: relative;
     z-index: 2;
-    width: 68%;
-    height: 68%;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.3em;
-    line-height: 1;
-    border-radius: 50%;
-    background-color: var(--paw-disc);
-    filter: var(--paw-filter);
+    width: 46%;
+    height: 46%;
+    color: var(--paw-color);
     animation: pawStamp 0.2s ease-out;
+}
+
+.cell .paw-mark svg,
+.cell .miss-mark svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.cell .miss-mark {
+    position: relative;
+    z-index: 2;
+    width: 44%;
+    height: 44%;
+    color: var(--miss-color);
+    animation: missStamp 0.32s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* 衝突提醒：指出是哪一隻貓擋住了這一格 */
+.cell.conflict-source {
+    animation: conflictPulse 0.45s ease-out 2;
 }
 
 @keyframes catPop {
@@ -624,6 +841,30 @@ a:focus-visible {
     100% {
         transform: scale(1);
         opacity: 1;
+    }
+}
+
+@keyframes missStamp {
+    0% {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes conflictPulse {
+
+    0%,
+    100% {
+        box-shadow: inset 0 0 0 0 var(--region-boundary);
+    }
+
+    40% {
+        box-shadow: inset 0 0 0 4px var(--region-boundary);
     }
 }
 
@@ -652,30 +893,34 @@ a:focus-visible {
    ========================================================================== */
 
 .message-toast {
+    /* 放在畫面下方：不蓋住頂端的愛心（扣心的那一刻要看得到心少一顆），也靠近拇指 */
     position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-160%);
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: max-content;
+    transform: translateY(160%);
     background-color: var(--surface-color);
     color: var(--text-color);
     padding: 12px 20px;
     border-radius: 22px;
     opacity: 0;
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease;
     z-index: 100;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
     font-size: 0.95rem;
     font-weight: 700;
     line-height: 1.45;
     text-align: center;
-    /* 320px 寬時長訊息不再橫向撐出畫面 */
-    max-width: min(92vw, 340px);
+    /* 用 max-content 撐開、再以畫面寬度封頂：短訊息一行、長訊息才換行 */
+    max-width: min(calc(100vw - 32px), 380px);
     pointer-events: none;
 }
 
 .message-toast.show {
     opacity: 1;
-    transform: translateX(-50%) translateY(20px);
+    transform: translateY(0);
 }
 
 .message-toast.success {
@@ -692,23 +937,83 @@ a:focus-visible {
    9. Modal
    ========================================================================== */
 
-.modal-overlay {
-    position: fixed;
-    inset: 0;
-    background-color: var(--overlay-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 60;
+dialog.modal-card {
+    margin: auto;
+    border: none;
+    color: var(--text-color);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
 }
 
-.modal-overlay.hidden {
+dialog.modal-card:not([open]) {
     display: none;
 }
 
+dialog.modal-card::backdrop {
+    background-color: var(--overlay-color);
+}
+
+.modal-body p,
+.modal-body ul {
+    margin: 0 0 8px;
+}
+
+.modal-body ul {
+    padding-left: 1.2em;
+}
+
+/* 過關卡片（共用 BoboCelebrate）裡的貓咪隊伍：放對的貓一隻隻跳出來打招呼 */
+.meow-parade {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: 300px;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.meow-parade li {
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+    border-radius: 12px;
+    /* 每隻貓坐在牠回家的那個色塊顏色上，和盤面對得起來 */
+    background: var(--tile, var(--surface-alt));
+    animation: meow-hop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.meow-parade img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* 深色模式要和盤面一樣把黑貓反白，不然會被深色底吃掉 */
+    filter: var(--cat-filter);
+}
+
+/* 失敗時只留一隻貓在旁邊陪著，不跳動 */
+.meow-parade--rest li {
+    animation: none;
+    opacity: 0.85;
+}
+
+@keyframes meow-hop {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.8);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meow-parade li {
+        animation: none;
+    }
+}
+
 .modal-card {
-    width: min(360px, 100%);
+    width: min(380px, calc(100vw - 32px));
     background-color: var(--modal-bg);
     border-radius: 18px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
@@ -732,6 +1037,7 @@ a:focus-visible {
 }
 
 .modal-close-btn {
+    min-height: 44px;
     align-self: flex-end;
     border: none;
     background-color: var(--accent);
@@ -750,6 +1056,7 @@ a:focus-visible {
 }
 
 .modal-btn {
+    min-height: 44px;
     border: none;
     font-weight: bold;
     font-size: 0.9rem;
@@ -793,6 +1100,11 @@ a:focus-visible {
     .cell:hover {
         transform: scale(0.97);
     }
+
+    .board-container.won .cell:hover,
+    .board-container.frozen .cell:hover {
+        transform: none;
+    }
 }
 
 @media (max-width: 360px) {
@@ -810,49 +1122,174 @@ a:focus-visible {
     }
 
     .mode-btn {
-        font-size: 1rem;
-        padding: 9px 0;
+        min-width: 60px;
+        padding: 6px 10px;
     }
 }
 
 /* 矮／橫向視窗：縮小周邊 chrome，讓棋盤的高度上限放寬一些 */
 @media (max-height: 620px) {
     :root {
-        --board-chrome: 190px;
+        --board-chrome: 392px;
+        /* 盤面頂端（內距 16 + 縮小的頂端列 38 + 間距 10 ＝ 64）再加上下方內距 16，實測 86 */
+        --board-chrome-landscape: 86px;
     }
 
     #app {
         gap: 10px;
     }
 
-    .theme-toggle-btn,
-    .action-btn {
+    /* 只縮頂端的圖示按鈕；「換新題目」「清空標記」是文字按鈕，
+       壓成 38×38 會讓字一個一個斷行、還溢出盤面 */
+    .theme-toggle-btn {
         width: 38px;
         height: 38px;
     }
 
+    .action-btn {
+        min-height: 38px;
+        padding: 0 12px;
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+
     .mode-btn {
-        padding: 7px 0;
+        min-height: 36px;
     }
 }
 
+/* 橫式（手機橫拿、平板橫放、桌機）：盤面佔左欄、用滿可用高度，其他控制項疊在右欄。
+   直式的單欄在橫拿手機上會把盤面推到畫面外，桌機也只剩 300px 左右 */
+@media (orientation: landscape) and (min-width: 600px) {
+    #app {
+        /* 盤面 620 + 間距 40 + 右欄約 400：桌機上標題和愛心排得下同一行 */
+        max-width: 1060px;
+    }
+
+    .game-main {
+        display: grid;
+        grid-template-columns: auto minmax(240px, 1fr);
+        grid-template-areas:
+            "board header"
+            "board goal"
+            "board size"
+            "board tools"
+            "board hint"
+            "board controls"
+            "board .";
+        grid-template-rows: repeat(6, auto) 1fr;
+        column-gap: clamp(20px, 3vw, 40px);
+        row-gap: 14px;
+        align-items: start;
+    }
+
+    .header-row {
+        grid-area: header;
+    }
+
+    .game-goal {
+        grid-area: goal;
+        margin-top: -6px;
+    }
+
+    .toggle-container {
+        grid-area: size;
+        justify-self: start;
+    }
+
+    .board-container {
+        grid-area: board;
+        width: min(620px, max(240px, calc(100dvh - var(--board-chrome-landscape))));
+        margin: 0;
+    }
+
+    .tool-row {
+        grid-area: tools;
+    }
+
+    .tool-hint {
+        grid-area: hint;
+    }
+
+    .controls-row {
+        grid-area: controls;
+        justify-content: flex-start;
+    }
+}
+
+/* 矮的橫式（手機橫拿）：標題縮一號讓愛心留在同一行，右欄間距收緊，整頁不必捲動。
+   必須排在上面的兩欄規則之後，row-gap 才蓋得過去 */
 @media (orientation: landscape) and (max-height: 520px) {
-    :root {
-        --board-chrome: 165px;
+    .h1 {
+        font-size: 1.35rem;
     }
 
-    .h1 {
-        font-size: 1.5rem;
+    .game-main {
+        row-gap: 8px;
     }
 }
 
+/* 減少動態效果：逐項處理，回饋保留成不位移的版本 */
 @media (prefers-reduced-motion: reduce) {
 
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+    /* 裝飾性位移：關掉（圖示旋轉、hover 縮放、貓咪彈出、貓爪蓋章、提示滑入） */
+    .theme-icon,
+    .message-toast {
+        transition: opacity 0.15s linear;
+    }
+
+    .theme-icon {
+        transform: none !important;
+    }
+
+    .life,
+    .life.lost {
+        transform: none;
+    }
+
+    .cell {
+        transition: background-color 0.15s linear;
+    }
+
+    .cell:hover {
+        transform: none !important;
+    }
+
+    .cell .cat-face,
+    .cell .paw-mark,
+    .cell .miss-mark {
+        animation: none;
+    }
+
+    /* 衝突提醒：不閃，改成停留一下的靜態框 */
+    .cell.conflict-source {
+        animation: none;
+        box-shadow: inset 0 0 0 4px var(--region-boundary);
+    }
+
+    /* 放錯：不晃動，紅底本身就是回饋（400ms 後消失） */
+    .cell.error {
+        animation: none;
+    }
+
+    /* 「換新題目」提示與過關光暈：不脈動，改成靜態外框 */
+    .action-btn.highlight {
+        animation: none;
+        box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .board-container.celebrate {
+        animation: none;
+        box-shadow: 0 10px 25px var(--board-shadow), 0 0 0 5px var(--accent-glow);
+    }
+
+    /* 坐定的輕跳屬於裝飾：關掉；貓爪直接消失不淡出 */
+    .board-container.settling .cell[data-cat="true"] .cat-face img {
+        animation: none;
+    }
+
+    .board-container.won .paw-mark,
+    .board-container.won .miss-mark {
+        transition: none;
     }
 }
