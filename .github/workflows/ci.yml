@@ -1,7 +1,7 @@
-# main 的守門：dev → main 的 PR 一定要通過這裡才能合併。
+# main 的守門：功能分支 → main 的 PR 一定要通過這裡才能合併。
 #
 # 分工的理由：
-#   推 dev  → 本機 pre-push hook 只跑單元測試（1 秒，不擋手）
+#   推功能分支 → 本機 pre-push hook 只跑單元測試（1 秒，不擋手）
 #   PR 進 main → 這裡跑單元測試 + 開真的 Chrome 跑全站冒煙測試（約 1 分鐘）
 #
 # 本機 hook 擋不到 main —— 因為合併是在 GitHub 伺服器上做的，
